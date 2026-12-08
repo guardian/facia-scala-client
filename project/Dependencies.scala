@@ -1,7 +1,7 @@
 import sbt.*
 
 object Dependencies {
-  val capiVersion = "52.0.0"
+  val capiVersion = "52.1.0"
   val eTagCachingVersion = "19.0.2"
   val jacksonVersion = "2.18.11"
 
