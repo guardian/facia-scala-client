@@ -1,16 +1,7 @@
 package com.gu.facia.client.models
 
 import org.joda.time.DateTime
-import play.api.libs.json.{
-  Format,
-  JsError,
-  JsResult,
-  JsString,
-  JsSuccess,
-  JsValue,
-  Json,
-  OFormat
-}
+import play.api.libs.json.{Format, JsError, JsResult, JsString, JsSuccess, JsValue, Json, OFormat}
 
 case class SubnavLink(
     linkText: String,
@@ -177,7 +168,7 @@ case class CustomSubnav(
     header: CustomSubnavHeader,
     format: CustomSubnavFormat,
     links: List[SubnavLink],
-    pages: List[TargetedPage],
+    pages: Option[List[TargetedPage]],
     images: Option[List[SubnavImage]],
     palette: Option[Palettes],
     lastUpdated: DateTime,

@@ -1,22 +1,12 @@
 package com.gu.facia.api.models
 
 import com.gu.contentapi.client.ContentApiClient
-import com.gu.contentapi.client.model.v1.{
-  Block,
-  BlockElement,
-  Blocks,
-  Content,
-  ContentAtomElementFields
-}
+import com.gu.contentapi.client.model.v1.{Block, BlockElement, Blocks, Content, ContentAtomElementFields}
 import com.gu.contentatom.thrift.{Atom, AtomData}
 import com.gu.contentatom.thrift.atom.media.MediaAtom
+import com.gu.contentatom.thrift.atom.multimediaslideshow.{MultimediaSlideshowAtom, SlideContent}
 import com.gu.facia.api.contentapi.{LatestSnapsRequest, LinkSnapsRequest}
-import com.gu.facia.client.models.{
-  CollectionJson,
-  SupportingItem,
-  TargetedTerritory,
-  Trail
-}
+import com.gu.facia.client.models.{CollectionJson, SupportingItem, TargetedTerritory, Trail}
 import org.joda.time.{DateTime, DateTimeZone}
 import com.gu.facia.api.utils.BoostLevel
 import com.gu.facia.api.Response
@@ -63,24 +53,10 @@ object Collection extends StrictLogging {
 
   private[models] def isSplashCard(
       trail: Trail,
-      index: Int,
-      collectionType: String,
-      collectionHasSnap: Boolean
-  ): Boolean = {
-    (collectionType, trail.safeMeta.group, index, collectionHasSnap) match {
-      case ("flexible/general", Some("3"), _, _) => true
-      case ("flexible/special", None, 0, false)  => true
-      case ("flexible/special", None, 1, true)   => true
-      case _                                     => false
-    }
-  }
-
-  private[models] def isSnapCard(
-      group: Option[String],
       collectionType: String
   ): Boolean = {
-    (group, collectionType) match {
-      case (Some("1"), "flexible/special") => true
+    (collectionType, trail.safeMeta.group) match {
+      case ("flexible/general", Some("3")) => true
       case _                               => false
     }
   }
@@ -91,7 +67,7 @@ object Collection extends StrictLogging {
       boostLevel: String
   ): Int = {
     if (
-      (collectionType == "flexible/general" || collectionType == "flexible/special") &&
+      collectionType == "flexible/general" &&
       !isSplashCard && boostLevel == BoostLevel.Default.label
     ) {
       2
@@ -110,16 +86,12 @@ object Collection extends StrictLogging {
     // if content is not in the set it was most likely filtered out by the CAPI query, so exclude it
     // note that this does not currently deal with e.g. snaps
     def resolveTrail(
-        trail: Trail,
-        index: Int,
-        collectionHasSnap: Boolean
+        trail: Trail
     ): Option[FaciaContent] = {
       val boostLevel = trail.safeMeta.boostLevel
       val isSplash = isSplashCard(
         trail,
-        index,
-        collection.collectionConfig.collectionType,
-        collectionHasSnap
+        collection.collectionConfig.collectionType
       )
       val maxItems = maxSupportingItems(
         isSplash,
@@ -205,32 +177,23 @@ object Collection extends StrictLogging {
         .orElse {
           snapContent
             .find { case (id, _) => supportingItem.id == id }
-            .map(c =>
-              LatestSnap.fromSupportingItemAndContent(supportingItem, c._2)
-            )
+            .map(c => LatestSnap.fromSupportingItemAndContent(supportingItem, c._2))
         }
         .orElse {
           Snap.maybeFromSupportingItem(supportingItem)
         }
     }
 
-    val collectionHasSnap = from(collection).headOption match {
-      case Some(trail) =>
-        isSnapCard(
-          trail.safeMeta.group,
-          collection.collectionConfig.collectionType
-        )
-      case None => false
-    }
-
     for {
-      (trail, index) <- from(collection).zipWithIndex
-      content <- resolveTrail(trail, index, collectionHasSnap)
+      trail <- from(collection)
+      content <- resolveTrail(trail)
     } yield content
 
   }
 
-  private def enrichContentWithVideo(faciaContent: List[FaciaContent])(implicit
+  private def enrichContentWithMediaOrMultimediaAtom(
+      faciaContent: List[FaciaContent]
+  )(implicit
       capiClient: ContentApiClient,
       ec: ExecutionContext
   ): Response[List[FaciaContent]] = {
@@ -240,14 +203,11 @@ object Collection extends StrictLogging {
         capiClient: ContentApiClient
     ): Response[Option[Atom]] = {
       val futureMaybeAtomData = fcContent match {
-        case faciaContent @ AtomId(atomId)
-            if faciaContent.properties.videoReplace =>
+        case faciaContent @ AtomId(atomId) if faciaContent.properties.videoReplace =>
           capiClient
             .getResponse(ContentApiClient.item(atomId))
             .map { response =>
-              response.media.flatMap(atom =>
-                Option.when(isValidMediaAtom(atom))(atom)
-              )
+              response.media.flatMap(atom => Option.when(isValidMediaAtom(atom))(atom))
             }
             .recover { case e =>
               logger.warn(
@@ -257,21 +217,118 @@ object Collection extends StrictLogging {
               None
             }
 
-        case faciaContent: CuratedContent
-            if faciaContent.properties.showMainVideo =>
+        case faciaContent: CuratedContent if faciaContent.properties.showMainVideo =>
           val mainAtom = for {
             atomId <- getMainMediaAtomId(faciaContent)
             atoms <- faciaContent.content.atoms
             mediaAtoms <- atoms.media
-            validMediaAtom <- mediaAtoms.find(atom =>
-              atom.id == atomId && isValidMediaAtom(atom)
-            )
+            validMediaAtom <- mediaAtoms.find(atom => atom.id == atomId && isValidMediaAtom(atom))
           } yield validMediaAtom
           Future.successful(mainAtom)
         case _ => Future.successful(None)
       }
 
       Response.Async.Right(futureMaybeAtomData)
+    }
+
+    def getMultimediaSlideshow(fcContent: FaciaContent)(implicit
+        ec: ExecutionContext,
+        capiClient: ContentApiClient
+    ): Response[Option[FaciaMultimediaSlideshow]] = {
+      val futureMaybeSlideshow = fcContent match {
+        case curatedContent: CuratedContent if curatedContent.properties.multimediaSlideshowReplace =>
+          curatedContent.multimediaSlideshowAtomId match {
+            case Some(atomId) => fetchMultimediaSlideshow(atomId)
+            case None         => Future.successful(None)
+          }
+        case _ => Future.successful(None)
+      }
+
+      Response.Async.Right(futureMaybeSlideshow)
+    }
+
+    def fetchMultimediaSlideshow(atomId: String)(implicit
+        ec: ExecutionContext,
+        capiClient: ContentApiClient
+    ): Future[Option[FaciaMultimediaSlideshow]] =
+      capiClient
+        .getResponse(ContentApiClient.item(atomId))
+        .flatMap { response =>
+          response.multimediaslideshow match {
+            case Some(atom) => resolveMultimediaSlideshow(atom)
+            case None       => Future.successful(None)
+          }
+        }
+        .recover { case e =>
+          logger.warn(
+            s"Exception while fetching multimedia slideshow atom for ID $atomId: ${e.getMessage}",
+            e
+          )
+          None
+        }
+
+    def resolveMultimediaSlideshow(atom: Atom)(implicit
+        ec: ExecutionContext,
+        capiClient: ContentApiClient
+    ): Future[Option[FaciaMultimediaSlideshow]] = atom.data match {
+      case AtomData.MultimediaSlideshow(slideshow) =>
+        getMultimediaSlideshowMediaAtoms(atom.id, slideshow).map { mediaAtoms =>
+          val slides = slideshow.slides.toList.flatMap { slide =>
+            val content: Option[FaciaSlideContent] = slide.content match {
+              case SlideContent.Image(image)         => Some(FaciaSlideImage(image))
+              case SlideContent.MediaAtom(reference) =>
+                mediaAtoms.get(reference.mediaAtomId).map(FaciaSlideVideo(_))
+              case SlideContent.UnknownUnionField(_) =>
+                logger.warn(
+                  s"Dropping slide with unknown content from multimedia slideshow ${atom.id}"
+                )
+                None
+            }
+            content.map(FaciaSlide(_, slide.caption, slide.label, slide.credit))
+          }
+          Option.when(slides.nonEmpty)(
+            FaciaMultimediaSlideshow(
+              atom.id,
+              slideshow.title,
+              slideshow.aspectRatio,
+              slides
+            )
+          )
+        }
+      case _ =>
+        logger.warn(s"Multimedia slideshow atom ${atom.id} is not valid")
+        Future.successful(None)
+    }
+
+    def getMultimediaSlideshowMediaAtoms(
+        slideshowId: String,
+        slideshow: MultimediaSlideshowAtom
+    )(implicit
+        ec: ExecutionContext,
+        capiClient: ContentApiClient
+    ): Future[Map[String, Atom]] = {
+      val mediaAtomIds = slideshow.slides
+        .map(_.content)
+        .collect { case SlideContent.MediaAtom(reference) =>
+          reference.mediaAtomId
+        }
+        .distinct
+        .toList
+
+      Future
+        .traverse(mediaAtomIds) { mediaAtomId =>
+          capiClient
+            .getResponse(ContentApiClient.item(s"atom/media/$mediaAtomId"))
+            .map(_.media.filter(isValidMediaAtom).map(mediaAtomId -> _))
+            .recover { case e =>
+              logger.warn(
+                s"Exception while fetching media atom $mediaAtomId for multimedia slideshow $slideshowId: ${e.getMessage}",
+                e
+              )
+              None
+            }
+        }
+        .map(_.flatten.toMap)
     }
 
     def getMainMediaAtomId(faciaContent: CuratedContent): Option[String] = {
@@ -308,9 +365,22 @@ object Collection extends StrictLogging {
 
     val responses: Seq[Response[FaciaContent]] = faciaContent.map {
       case curatedContent: CuratedContent =>
-        getMediaAtom(curatedContent).map {
-          case mediaAtom @ Some(_) => curatedContent.copy(mediaAtom = mediaAtom)
-          case None                => curatedContent
+        val mediaAtomResponse = getMediaAtom(curatedContent)
+        val multimediaSlideshowResponse = getMultimediaSlideshow(curatedContent)
+        for {
+          maybeMediaAtom <- mediaAtomResponse
+          maybeMultimediaSlideshow <- multimediaSlideshowResponse
+        } yield {
+          val withMediaAtom = maybeMediaAtom match {
+            case mediaAtom @ Some(_) =>
+              curatedContent.copy(mediaAtom = mediaAtom)
+            case None => curatedContent
+          }
+          maybeMultimediaSlideshow match {
+            case multimediaSlideshow @ Some(_) =>
+              withMediaAtom.copy(multimediaSlideshow = multimediaSlideshow)
+            case None => withMediaAtom
+          }
         }
       case content => Response.Right(content)
     }
@@ -336,7 +406,7 @@ object Collection extends StrictLogging {
       linkSnapBrandingsByEdition,
       collection => collection.live
     )
-    enrichContentWithVideo(liveContent)
+    enrichContentWithMediaOrMultimediaAtom(liveContent)
   }
 
   def liveContentIdsWithoutSnaps(collection: Collection): List[String] =
@@ -362,9 +432,7 @@ object Collection extends StrictLogging {
       allLiveSupportingItems(collection)
         .filter(_.isSnap)
         .filter(_.safeMeta.snapType.contains("latest"))
-        .flatMap(snap =>
-          snap.meta.flatMap(_.snapUri).map(uri => snap.id -> uri)
-        )
+        .flatMap(snap => snap.meta.flatMap(_.snapUri).map(uri => snap.id -> uri))
         .toMap
     )
 
@@ -406,7 +474,7 @@ object Collection extends StrictLogging {
       linkSnapBrandingsByEdition,
       collection => collection.draft.getOrElse(collection.live)
     )
-    enrichContentWithVideo(draftContent)
+    enrichContentWithMediaOrMultimediaAtom(draftContent)
   }
 
   def draftContentIdsWithoutSnaps(
@@ -438,9 +506,7 @@ object Collection extends StrictLogging {
           listOfSupportingItems
             .filter(_.isSnap)
             .filter(_.safeMeta.snapType.contains("latest"))
-            .flatMap(snap =>
-              snap.meta.flatMap(_.snapUri).map(uri => snap.id -> uri)
-            )
+            .flatMap(snap => snap.meta.flatMap(_.snapUri).map(uri => snap.id -> uri))
             .toMap
         )
       )
@@ -479,7 +545,7 @@ object Collection extends StrictLogging {
       linkSnapBrandingsByEdition = Map.empty,
       collection => collection.treats
     )
-    enrichContentWithVideo(treatContent)
+    enrichContentWithMediaOrMultimediaAtom(treatContent)
   }
 
   def treatsRequestFor(

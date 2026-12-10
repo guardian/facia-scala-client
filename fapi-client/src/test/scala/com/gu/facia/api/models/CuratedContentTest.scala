@@ -16,15 +16,13 @@ class CuratedContentTest extends AnyFreeSpec with Matchers with TestContent {
 
   "CuratedContent headline" - {
 
-    val contentWithFieldHeadline = baseContent.copy(fields =
-      Some(
-        ContentFields(
-          headline = Some("Content headline"),
-          trailText = Some("Content trailtext"),
-          byline = Some("Content byline")
-        )
+    val contentWithFieldHeadline = baseContent.copy(fields = Some(
+      ContentFields(
+        headline = Some("Content headline"),
+        trailText = Some("Content trailtext"),
+        byline = Some("Content byline")
       )
-    )
+    ))
     val contentWithoutFieldHeadline = baseContent.copy(
       webTitle = "contentWithoutFieldHeadlineHeadline",
       fields = Some(
@@ -69,6 +67,46 @@ class CuratedContentTest extends AnyFreeSpec with Matchers with TestContent {
         None
       )
       curatedContent.headline should be("contentWithoutFieldHeadlineHeadline")
+    }
+  }
+
+  "CuratedContent multimedia slideshow" - {
+    val content = baseContent
+
+    "should carry the multimediaSlideshowAtomId from TrailMetaData and leave the atom unresolved" in {
+      val trailMetaData = TrailMetaData(
+        Map(
+          "multimediaSlideshowReplace" -> JsBoolean(true),
+          "multimediaSlideshowAtomId" -> JsString(
+            "atom/multimediaslideshow/123"
+          )
+        )
+      )
+      val curatedContent = CuratedContent.fromTrailAndContent(
+        content,
+        trailMetaData,
+        None,
+        collectionConfig,
+        None
+      )
+      curatedContent.properties.multimediaSlideshowReplace should be(true)
+      curatedContent.multimediaSlideshowAtomId should be(
+        Some("atom/multimediaslideshow/123")
+      )
+      curatedContent.multimediaSlideshow should be(None)
+    }
+
+    "should default to no multimedia slideshow when not configured" in {
+      val curatedContent = CuratedContent.fromTrailAndContent(
+        content,
+        TrailMetaData(Map.empty),
+        None,
+        collectionConfig,
+        None
+      )
+      curatedContent.properties.multimediaSlideshowReplace should be(false)
+      curatedContent.multimediaSlideshowAtomId should be(None)
+      curatedContent.multimediaSlideshow should be(None)
     }
   }
 
@@ -117,7 +155,7 @@ class CuratedContentTest extends AnyFreeSpec with Matchers with TestContent {
     }
 
     "should resolve to TagKicker with config showTags true" in {
-      //This test requires content to have tags
+      // This test requires content to have tags
       val curatedContent = CuratedContent.fromTrailAndContent(
         emptyContent,
         emptyTrailMetaData,

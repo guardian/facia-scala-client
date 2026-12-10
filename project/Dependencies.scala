@@ -1,8 +1,18 @@
-import sbt._
+import sbt.*
 
 object Dependencies {
-  val capiVersion = "50.0.0"
-  val eTagCachingVersion = "18.0.0"
+  val capiVersion = "52.1.0"
+  val eTagCachingVersion = "19.0.2"
+  val jacksonVersion = "2.18.11"
+
+  // Keep Play JSON's Jackson modules aligned on a patched release.
+  val jackson = Seq(
+    "com.fasterxml.jackson.core" % "jackson-annotations" % jacksonVersion,
+    "com.fasterxml.jackson.core" % "jackson-core" % jacksonVersion,
+    "com.fasterxml.jackson.core" % "jackson-databind" % jacksonVersion,
+    "com.fasterxml.jackson.datatype" % "jackson-datatype-jdk8" % jacksonVersion,
+    "com.fasterxml.jackson.datatype" % "jackson-datatype-jsr310" % jacksonVersion
+  )
 
   val eTagCachingS3Base =
     "com.gu.etag-caching" %% "aws-s3-base" % eTagCachingVersion
@@ -13,9 +23,7 @@ object Dependencies {
   val contentApi = "com.gu" %% "content-api-client" % capiVersion
   val contentApiDefault =
     "com.gu" %% "content-api-client-default" % capiVersion % Test
-  val mockito = "org.mockito" % "mockito-all" % "1.10.19" % Test
-  val scalaTestMockito =
-    "org.scalatestplus" %% "mockito-4-11" % "3.2.18.0" % Test
+  val scalaTestMockito = "org.scalatestplus" %% "mockito-5-23" % "3.2.20.0" % Test
   val scalaTest = "org.scalatest" %% "scalatest" % "3.2.20" % Test
   val scalaLogging = "com.typesafe.scala-logging" %% "scala-logging" % "3.9.6"
   val commercialShared = "com.gu" %% "commercial-shared" % "6.1.8"

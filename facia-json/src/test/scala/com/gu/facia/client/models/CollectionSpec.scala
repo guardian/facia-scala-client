@@ -7,16 +7,12 @@ import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 import play.api.libs.json.{JsError, JsString, JsSuccess, Json}
 
-class CollectionSpec
-    extends AnyFlatSpec
-    with Matchers
-    with OptionValues
-    with ResourcesHelper {
+class CollectionSpec extends AnyFlatSpec with Matchers with OptionValues with ResourcesHelper {
   def getCollectionFixture(path: String) = Json.fromJson[CollectionJson](
     Json.parse(slurpOrDie(path).get)
   ) match {
     case JsSuccess(a, _) => a
-    case e @ JsError(_) =>
+    case e @ JsError(_)  =>
       println(e)
       throw new RuntimeException("ARGH")
   }
@@ -116,6 +112,24 @@ class CollectionSpec
     meta.headline shouldBe Some(
       "Special report: Scores killed in deadliest assault in Gaza so far"
     )
+  }
+
+  it should "deserialize mini-nav metadata for trails and supporting items" in {
+    val metadataJson = Json.obj(
+      "showMiniNav" -> true,
+      "miniNavUrl" -> "/mini-nav"
+    )
+
+    val trailMeta = metadataJson.as[TrailMetaData]
+    trailMeta.showMiniNav shouldBe Some(true)
+    trailMeta.miniNavUrl shouldBe Some("/mini-nav")
+
+    val supportingItemMeta = metadataJson.as[SupportingItemMetaData]
+    supportingItemMeta.showMiniNav shouldBe Some(true)
+    supportingItemMeta.miniNavUrl shouldBe Some("/mini-nav")
+
+    TrailMetaData.empty.showMiniNav shouldBe None
+    TrailMetaData.empty.miniNavUrl shouldBe None
   }
 
   it should "be able to serialize and deserialize the same object" in {

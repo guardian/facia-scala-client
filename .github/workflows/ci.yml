@@ -24,11 +24,12 @@ jobs:
           # 'Facia-Scala-Client-CI-Role-Provider' cloudformation stack.
           role-to-assume: ${{ secrets.AWS_ROLE_FOR_TESTS }}
           aws-region: eu-west-1
+          aws-profile: cmsFronts
       - uses: guardian/setup-scala@v2
       - name: Build and Test
-        run: sbt -v scalafmtCheckAll +test
+        run: sbt -v "scalafmtCheckAll; +testFull"
       - name: Test Summary
         uses: test-summary/action@v2
         with:
-          paths: "test-results/**/TEST-*.xml"
+          paths: "target/out/jvm/scala-*/*/test-reports/TEST-*.xml"
         if: always()

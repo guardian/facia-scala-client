@@ -3,16 +3,10 @@ package com.gu.facia.api.models
 import com.gu.contentapi.client.model.v1.{Content, TagType}
 import com.gu.contentapi.client.utils.CapiModelEnrichment.RenderingFormat
 import com.gu.contentapi.client.utils.format._
-import com.gu.contentatom.thrift.Atom
+import com.gu.contentatom.thrift.{Atom, Image => AtomImage}
 import com.gu.facia.api.utils.ContentApiUtils._
 import com.gu.facia.api.utils._
-import com.gu.facia.client.models.{
-  MetaDataCommonFields,
-  SupportingItem,
-  Test,
-  Trail,
-  TrailMetaData
-}
+import com.gu.facia.client.models.{MetaDataCommonFields, SupportingItem, Test, Trail, TrailMetaData}
 
 sealed trait FaciaImage
 
@@ -93,9 +87,7 @@ object FaciaImage {
       resolvedMetaData: ResolvedMetaData
   ): Option[FaciaImage] =
     trailMeta.slideshow.map { assets =>
-      val slideshowAssets = assets.map(asset =>
-        Replace(asset.src, asset.width, asset.height, asset.caption)
-      )
+      val slideshowAssets = assets.map(asset => Replace(asset.src, asset.width, asset.height, asset.caption))
       ImageSlideshow(slideshowAssets)
     }
 
@@ -371,6 +363,26 @@ object LatestSnap {
   }
 }
 
+case class FaciaMultimediaSlideshow(
+    id: String,
+    title: Option[String],
+    aspectRatio: Option[String],
+    slides: List[FaciaSlide]
+)
+
+case class FaciaSlide(
+    content: FaciaSlideContent,
+    caption: Option[String],
+    label: Option[String],
+    credit: Option[String]
+)
+
+sealed trait FaciaSlideContent
+case class FaciaSlideImage(image: AtomImage) extends FaciaSlideContent
+
+/** `mediaAtom.data` is always `AtomData.Media`, unexpired when fetched. */
+case class FaciaSlideVideo(mediaAtom: Atom) extends FaciaSlideContent
+
 case class CuratedContent(
     content: Content,
     maybeFrontPublicationDate: Option[Long],
@@ -391,6 +403,8 @@ case class CuratedContent(
     override val brandingByEdition: BrandingByEdition,
     atomId: Option[String],
     mediaAtom: Option[Atom],
+    multimediaSlideshowAtomId: Option[String],
+    multimediaSlideshow: Option[FaciaMultimediaSlideshow],
     tests: Option[List[Test]]
 ) extends FaciaContent
 
@@ -456,6 +470,8 @@ object CuratedContent {
       brandingByEdition = content.brandingByEdition,
       trailMetaData.atomId,
       None,
+      trailMetaData.multimediaSlideshowAtomId,
+      None,
       tests
     )
   }
@@ -501,6 +517,8 @@ object CuratedContent {
       embedCss = trailMetaData.snapCss,
       brandingByEdition = content.brandingByEdition,
       trailMetaData.atomId,
+      None,
+      trailMetaData.multimediaSlideshowAtomId,
       None,
       tests
     )
@@ -567,8 +585,7 @@ object EventGraphic {
   def fromTrail(trail: Trail): EventGraphic = {
     EventGraphic(
       id = trail.id.stripPrefix(Trail.eventGraphicPrefix),
-      properties =
-        ContentProperties.fromResolvedMetaData(ResolvedMetaData.Default),
+      properties = ContentProperties.fromResolvedMetaData(ResolvedMetaData.Default),
       group = trail.safeMeta.group.getOrElse("0")
     )
   }
