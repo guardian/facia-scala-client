@@ -109,6 +109,8 @@ sealed trait MetaDataCommonFields {
     json.get("blockId").flatMap(_.asOpt[String])
   lazy val showMiniNav: Option[Boolean] =
     json.get("showMiniNav").flatMap(_.asOpt[Boolean])
+  lazy val miniNavId: Option[String] =
+    json.get("miniNavId").flatMap(_.asOpt[String])
   lazy val miniNavUrl: Option[String] =
     json.get("miniNavUrl").flatMap(_.asOpt[String])
 }

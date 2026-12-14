@@ -405,7 +405,9 @@ case class CuratedContent(
     mediaAtom: Option[Atom],
     multimediaSlideshowAtomId: Option[String],
     multimediaSlideshow: Option[FaciaMultimediaSlideshow],
-    tests: Option[List[Test]]
+    tests: Option[List[Test]],
+    miniNavId: Option[String],
+    miniNavUrl: Option[String]
 ) extends FaciaContent
 
 case class SupportingCuratedContent(
@@ -423,7 +425,9 @@ case class SupportingCuratedContent(
     kicker: Option[ItemKicker],
     atomId: Option[String],
     mediaAtom: Option[Atom],
-    tests: Option[List[Test]]
+    tests: Option[List[Test]],
+    miniNavId: Option[String],
+    miniNavUrl: Option[String]
 ) extends FaciaContent
 
 object CuratedContent {
@@ -472,7 +476,9 @@ object CuratedContent {
       None,
       trailMetaData.multimediaSlideshowAtomId,
       None,
-      tests
+      tests,
+      miniNavId = trailMetaData.miniNavId,
+      miniNavUrl = trailMetaData.miniNavUrl
     )
   }
 
@@ -520,7 +526,9 @@ object CuratedContent {
       None,
       trailMetaData.multimediaSlideshowAtomId,
       None,
-      tests
+      tests,
+      miniNavId = trailMetaData.miniNavId,
+      miniNavUrl = trailMetaData.miniNavUrl
     )
   }
 }
@@ -562,7 +570,9 @@ object SupportingCuratedContent {
       ),
       trailMetaData.atomId,
       None,
-      tests
+      tests,
+      trailMetaData.miniNavId,
+      trailMetaData.miniNavUrl
     )
   }
 }
