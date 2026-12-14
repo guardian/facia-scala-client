@@ -8,6 +8,16 @@ import com.gu.facia.api.utils.ContentApiUtils._
 import com.gu.facia.api.utils._
 import com.gu.facia.client.models.{MetaDataCommonFields, SupportingItem, Test, Trail, TrailMetaData}
 
+import java.net.URI
+import scala.util.Try
+
+// miniNavId is never persisted on trail/supporting item metadata -
+// it is derived here from the last path segment of miniNavUrl.
+private[models] object MiniNav {
+  def idFromUrl(url: Option[String]): Option[String] =
+    url.flatMap(u => Try(URI.create(u).getPath.split("/").last).toOption.filter(_.nonEmpty))
+}
+
 sealed trait FaciaImage
 
 case class Cutout(
@@ -405,7 +415,9 @@ case class CuratedContent(
     mediaAtom: Option[Atom],
     multimediaSlideshowAtomId: Option[String],
     multimediaSlideshow: Option[FaciaMultimediaSlideshow],
-    tests: Option[List[Test]]
+    tests: Option[List[Test]],
+    miniNavId: Option[String],
+    miniNavUrl: Option[String]
 ) extends FaciaContent
 
 case class SupportingCuratedContent(
@@ -423,7 +435,9 @@ case class SupportingCuratedContent(
     kicker: Option[ItemKicker],
     atomId: Option[String],
     mediaAtom: Option[Atom],
-    tests: Option[List[Test]]
+    tests: Option[List[Test]],
+    miniNavId: Option[String],
+    miniNavUrl: Option[String]
 ) extends FaciaContent
 
 object CuratedContent {
@@ -472,7 +486,9 @@ object CuratedContent {
       None,
       trailMetaData.multimediaSlideshowAtomId,
       None,
-      tests
+      tests,
+      miniNavId = MiniNav.idFromUrl(trailMetaData.miniNavUrl),
+      miniNavUrl = trailMetaData.miniNavUrl
     )
   }
 
@@ -520,7 +536,9 @@ object CuratedContent {
       None,
       trailMetaData.multimediaSlideshowAtomId,
       None,
-      tests
+      tests,
+      miniNavId = MiniNav.idFromUrl(trailMetaData.miniNavUrl),
+      miniNavUrl = trailMetaData.miniNavUrl
     )
   }
 }
@@ -562,7 +580,9 @@ object SupportingCuratedContent {
       ),
       trailMetaData.atomId,
       None,
-      tests
+      tests,
+      miniNavId = MiniNav.idFromUrl(trailMetaData.miniNavUrl),
+      trailMetaData.miniNavUrl
     )
   }
 }

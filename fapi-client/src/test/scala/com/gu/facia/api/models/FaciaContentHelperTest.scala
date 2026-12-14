@@ -28,7 +28,8 @@ class FaciaContentHelperTest extends AnyFreeSpec with Matchers with TestContent 
       showLivePlayable = false,
       imageSlideshowReplace = false,
       videoReplace = false,
-      multimediaSlideshowReplace = false
+      multimediaSlideshowReplace = false,
+      showMiniNav = false
     )
 
   "should return 'Missing Headline' when the headline is None in a Snaps" in {
@@ -85,6 +86,8 @@ class FaciaContentHelperTest extends AnyFreeSpec with Matchers with TestContent 
       None,
       None,
       None,
+      None,
+      None,
       None
     )
     FaciaContentUtils.headlineOption(cc) should equal(Some("The headline"))
@@ -116,6 +119,8 @@ class FaciaContentHelperTest extends AnyFreeSpec with Matchers with TestContent 
       None,
       None,
       Map.empty,
+      None,
+      None,
       None,
       None,
       None,

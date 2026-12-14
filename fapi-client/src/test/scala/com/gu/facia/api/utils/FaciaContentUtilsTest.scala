@@ -87,7 +87,9 @@ class FaciaContentUtilsTest extends AnyFreeSpec with Matchers with TestContent {
       mediaAtom = None,
       multimediaSlideshowAtomId = None,
       multimediaSlideshow = None,
-      tests = None
+      tests = None,
+      miniNavId = None,
+      miniNavUrl = None
     )
 
   def makeSupportingCuratedContent(
@@ -108,7 +110,9 @@ class FaciaContentUtilsTest extends AnyFreeSpec with Matchers with TestContent {
     kicker = None,
     atomId = None,
     mediaAtom = None,
-    tests = None
+    tests = None,
+    miniNavId = None,
+    miniNavUrl = None
   )
 
   "webPublicationDateOption" - {
