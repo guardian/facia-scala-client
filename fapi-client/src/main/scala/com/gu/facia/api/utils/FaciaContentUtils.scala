@@ -318,4 +318,13 @@ object FaciaContentUtils {
 
   def maybeFrontPublicationDate(fc: FaciaContent): Option[Long] =
     fc.maybeFrontPublicationDate
+
+  def miniNavId(fc: FaciaContent): Option[String] = fold(fc)(
+    c = curatedContent => curatedContent.miniNavId,
+    scc = supportingCuratedContent => supportingCuratedContent.miniNavId,
+    ls = _ => None,
+    las = latestSnap => None,
+    eg = _ => None
+  )
+
 }
