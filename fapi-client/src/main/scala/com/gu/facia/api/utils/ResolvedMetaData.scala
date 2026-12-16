@@ -63,7 +63,8 @@ object ResolvedMetaData {
     showQuotedHeadline = false,
     imageSlideshowReplace = false,
     videoReplace = false,
-    multimediaSlideshowReplace = false
+    multimediaSlideshowReplace = false,
+    showMiniNav = false
   )
 
   def fromTrailMetaData(trailMeta: MetaDataCommonFields): ResolvedMetaData =
@@ -84,7 +85,8 @@ object ResolvedMetaData {
       showQuotedHeadline = trailMeta.showQuotedHeadline.exists(identity),
       imageSlideshowReplace = trailMeta.imageSlideshowReplace.exists(identity),
       videoReplace = trailMeta.videoReplace.exists(identity),
-      multimediaSlideshowReplace = trailMeta.multimediaSlideshowReplace.exists(identity)
+      multimediaSlideshowReplace = trailMeta.multimediaSlideshowReplace.exists(identity),
+      showMiniNav = trailMeta.showMiniNav.exists(identity)
     )
 
   def fromContent(content: Content, cardStyle: CardStyle): ResolvedMetaData =
@@ -138,7 +140,10 @@ object ResolvedMetaData {
       ),
       videoReplace = trailMeta.videoReplace.getOrElse(metaDataFromContent.videoReplace),
       multimediaSlideshowReplace = trailMeta.multimediaSlideshowReplace
-        .getOrElse(metaDataFromContent.multimediaSlideshowReplace)
+        .getOrElse(metaDataFromContent.multimediaSlideshowReplace),
+      showMiniNav = trailMeta.showMiniNav.getOrElse(
+        metaDataFromContent.showMiniNav
+      )
     )
   }
 
@@ -161,7 +166,8 @@ object ResolvedMetaData {
             showQuotedHeadline,
             imageSlideshowReplace,
             videoReplace,
-            multimediaSlideshowReplace
+            multimediaSlideshowReplace,
+            showMiniNav
           ) =>
         Map(
           "isBreaking" -> isBreaking,
@@ -191,7 +197,8 @@ object ResolvedMetaData {
           "showQuotedHeadline" -> showQuotedHeadline,
           "imageSlideshowReplace" -> imageSlideshowReplace,
           "videoReplace" -> videoReplace,
-          "multimediaSlideshowReplace" -> multimediaSlideshowReplace
+          "multimediaSlideshowReplace" -> multimediaSlideshowReplace,
+          "showMiniNav" -> showMiniNav
         )
     }
 }
@@ -213,7 +220,8 @@ case class ResolvedMetaData(
     showQuotedHeadline: Boolean,
     imageSlideshowReplace: Boolean,
     videoReplace: Boolean,
-    multimediaSlideshowReplace: Boolean
+    multimediaSlideshowReplace: Boolean,
+    showMiniNav: Boolean
 )
 
 object ContentProperties {
@@ -233,7 +241,8 @@ object ContentProperties {
       showQuotedHeadline = resolvedMetaData.showQuotedHeadline,
       imageSlideshowReplace = resolvedMetaData.imageSlideshowReplace,
       videoReplace = resolvedMetaData.videoReplace,
-      multimediaSlideshowReplace = resolvedMetaData.multimediaSlideshowReplace
+      multimediaSlideshowReplace = resolvedMetaData.multimediaSlideshowReplace,
+      showMiniNav = resolvedMetaData.showMiniNav
     )
 }
 
@@ -250,5 +259,6 @@ case class ContentProperties(
     showQuotedHeadline: Boolean,
     imageSlideshowReplace: Boolean,
     videoReplace: Boolean,
-    multimediaSlideshowReplace: Boolean
+    multimediaSlideshowReplace: Boolean,
+    showMiniNav: Boolean
 )
